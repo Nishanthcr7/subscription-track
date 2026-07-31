@@ -1,8 +1,8 @@
 import { Router } from "express";
-import authorize from "../middleware/auth.middleware";
+import authorize from "../middleware/auth.middleware.js";
 import { createSubscription, getUserSubscription, getAllSubscription, getSubscription, updateSubscription, removeSubscription, cancelSubscription, renewalSubscriptions } from "../controllers/subscription.controller.js";
 
-const subscriptionRouter = Router()
+const subscriptionRouter = Router();
 
 subscriptionRouter.get('/get/sub', authorize, getAllSubscription);
 

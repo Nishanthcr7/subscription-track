@@ -1,6 +1,19 @@
-import mongoose from "mongoose";
+import mongoose, { Document } from "mongoose";
 
-const subscriptionSchema = new mongoose.Schema({
+export interface ISubscription extends Document {
+    name: string;
+    price: number;
+    currency: string;
+    frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+    category: string;
+    paymentMethod: string;
+    status: 'active' | 'canceled' | 'expired';
+    startDate: Date;
+    endDate: Date;
+    user: mongoose.Types.ObjectId;
+}
+
+const subscriptionSchema = new mongoose.Schema<ISubscription>({
     name: {
         type: String,
         required: [true, "naem is required"],
@@ -24,7 +37,7 @@ const subscriptionSchema = new mongoose.Schema({
     },
     category: {
         type: String,
-        enum: 'sport, ott, recharge'
+        enum: ['sport', 'ott', 'recharge']
     },
     paymentMethod: {
         type: String,
@@ -33,7 +46,7 @@ const subscriptionSchema = new mongoose.Schema({
     }
     ,
     status: {
-        type: string,
+        type: String,
         enum: ["active", "canceled", "expired"],
         default: 'active'
     },
@@ -49,7 +62,7 @@ const subscriptionSchema = new mongoose.Schema({
         type: Date,
         required: true,
         validate: {
-            validator: function (value) { return value > startDate },
+            validator: function (this: any, value: Date) { return value > this.startDate },
             message: "end date must be higer than start date"
         }
     },
@@ -59,12 +72,12 @@ const subscriptionSchema = new mongoose.Schema({
         required: true,
         index: true
     },
-}, { timestamp: true }
+}, { timestamps: true }
 )
 
-subscriptionSchema.pre('save', function (next) {
+subscriptionSchema.pre<ISubscription>('save', function (next) {
     if (!this.endDate) {
-        const renewalPeriods = {
+        const renewalPeriods: Record<string, number> = {
             daily: 1,
             weekly: 7,
             monthly: 30,
@@ -75,8 +88,9 @@ subscriptionSchema.pre('save', function (next) {
         this.endDate.setDate(this.endDate.getDate() + renewalPeriods[this.frequency])
     }
     if (this.endDate < new Date()) this.status = "expired"
+    next();
 })
 
-const subscription = mongoose.model("subscription", subscriptionSchema);
+const subscription = mongoose.model<ISubscription>("subscription", subscriptionSchema);
 
 export default subscription;
