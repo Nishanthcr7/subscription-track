@@ -1,10 +1,12 @@
-import mongoose from "mongoose"
-import User from '../models/user.model.js'
+import mongoose from "mongoose";
+import User from '../models/user.model.js';
 import { JWT_EXPIRES_IN, JWT_SECRET } from "../../config/env.js";
-import jwt from 'jsonwebtoken'
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
+import { Request, Response, NextFunction } from 'express';
 
 // what is req body - req.body is an object containing data from client
-export const signUp = async (req, res, next) => {
+export const signUp = async (req: Request, res: Response, next: NextFunction) => {
     const session = await mongoose.startSession(); // sessionn for mongoose atomic operation
 
     try {
@@ -13,7 +15,7 @@ export const signUp = async (req, res, next) => {
         const existingUser = await User.findOne({ email });
 
         if (existingUser) {
-            const error = new Error("user already exist");
+            const error: any = new Error("user already exist");
             error.statusCode = 409;
             throw error;
         }
@@ -21,8 +23,8 @@ export const signUp = async (req, res, next) => {
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
-        const newUser = await User.create([{ name, email, password: hashedPassword }], { session })
-        const token = jwt.sign({ userId: newUser[0]._id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN })
+        const newUser = await User.create([{ name, email, password: hashedPassword }], { session });
+        const token = jwt.sign({ userId: newUser[0]._id }, JWT_SECRET as string, { expiresIn: JWT_EXPIRES_IN as string });
 
 
         await session.commitTransaction();
@@ -43,26 +45,26 @@ export const signUp = async (req, res, next) => {
     }
 }
 
-export const signIn = async (req, res, next) => {
+export const signIn = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email, password } = req.body;
 
-        const user = User.findOne({ email });
+        const user = await User.findOne({ email });
 
         if (!user) {
-            const error = new Error('user not found');
-            error.statusCode(401)
+            const error: any = new Error('user not found');
+            error.statusCode = 401;
             throw error;
         }
 
-        const isPassword = await bcrypt.compare(password, user.password)
+        const isPassword = await bcrypt.compare(password, user.password as string);
         if (!isPassword) {
-            const error = new Error('invalid password ');
-            error.statusCode(401)
+            const error: any = new Error('invalid password ');
+            error.statusCode = 401;
             throw error;
         }
 
-        const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+        const token = jwt.sign({ userId: user._id }, JWT_SECRET as string, { expiresIn: JWT_EXPIRES_IN as string });
 
         res.status(200).json({
             success: true,
@@ -78,6 +80,13 @@ export const signIn = async (req, res, next) => {
     }
 }
 
-export const signOut = async (req, res, next) => {
-
+export const signOut = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        res.status(200).json({
+            success: true,
+            message: "User signed out successfully"
+        });
+    } catch (err) {
+        next(err);
+    }
 }

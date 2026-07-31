@@ -1,6 +1,14 @@
 import mongoose from "mongoose";
 
-const userSchema = new mongoose.Schema({
+export interface IUser extends mongoose.Document {
+    name: string;
+    email: string;
+    password?: string;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+const userSchema = new mongoose.Schema<IUser>({
     name: {
         type: String,
         required: [true, "user name is required"],
@@ -24,6 +32,6 @@ const userSchema = new mongoose.Schema({
     { timestamps: true }
 )
 
-const User = mongoose.model("User", userSchema)
+const User = mongoose.model<IUser>("User", userSchema)
 
 export default User; 
